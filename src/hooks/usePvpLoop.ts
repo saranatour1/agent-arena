@@ -9,6 +9,7 @@ import { FPS, MATCH_END_FRAMES, newWorld, situation, step, type Input, type Worl
 import { Brain, SKILL } from "../game/rt/brain";
 import { OPENING, decode, encode } from "../game/rt/lockstep";
 import { newPad, useKeyboard, type PadState } from "../game/rt/pad";
+import type { ArenaRenderer } from "../game/three/ArenaRenderer";
 import { createFightFx, readPad, useArenaScale, type FxState } from "./fightFx";
 
 const FRAME_MS = 1000 / FPS;
@@ -41,7 +42,7 @@ export function usePvpLoop(opp: Opponent, sides: Combatant[], names: [string, st
   const [net] = useState(() => ({ waitingSince: null as number | null, waitingMs: 0 }));
   const [, setTick] = useState(0);
   const arenaRef = useRef<HTMLDivElement>(null);
-  const shakeRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<ArenaRenderer>(null);
 
   useKeyboard(pad, true);
   useArenaScale(arenaRef);
@@ -61,13 +62,13 @@ export function usePvpLoop(opp: Opponent, sides: Combatant[], names: [string, st
     let raf = 0;
     let last = performance.now();
     let acc = 0;
-    const { onEvents, announcePhase } = createFightFx({
+    const { onEvents, announcePhase, timeScale } = createFightFx({
       w,
       fx,
       sides,
       names,
       playerSide: mySide,
-      shakeRef,
+      stageRef,
       onRoundStart: () => bot?.reset(),
     });
 
@@ -101,7 +102,8 @@ export function usePvpLoop(opp: Opponent, sides: Combatant[], names: [string, st
     };
 
     const frame = (now: number) => {
-      acc = Math.min(acc + (now - last), MAX_CATCH_UP * FRAME_MS);
+      const real = now - last;
+      acc = Math.min(acc + real * timeScale(now), MAX_CATCH_UP * FRAME_MS);
       last = now;
       while (acc >= FRAME_MS && w.winner === null) {
         const remote = online ? theirsRef.current : null;
@@ -134,6 +136,7 @@ export function usePvpLoop(opp: Opponent, sides: Combatant[], names: [string, st
       }
       flush(); // one upload in flight at a time batches inputs by round-trip time
       if (w.phase === "matchEnd" && w.phaseT >= MATCH_END_FRAMES) settle(now);
+      stageRef.current?.frame(real / 1000, w);
       setTick((t) => (t + 1) % 1_000_000);
       raf = requestAnimationFrame(frame);
     };
@@ -141,5 +144,5 @@ export function usePvpLoop(opp: Opponent, sides: Combatant[], names: [string, st
     return () => cancelAnimationFrame(raf);
   }, [w, pad, fx, net, opp, mySide, sides, names, pushInputs, finish, claimWin]);
 
-  return { w, pad, fx, mySide, arenaRef, shakeRef, waitingMs: net.waitingMs };
+  return { w, pad, fx, mySide, arenaRef, stageRef, waitingMs: net.waitingMs };
 }

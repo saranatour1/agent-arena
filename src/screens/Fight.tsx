@@ -66,7 +66,7 @@ function LiveMatch({
     () => sides.map((c) => (c === "player" ? username.toUpperCase() : FIGHTERS[c].name)) as [string, string],
     [sides, username],
   );
-  const { w, brains, pad, fx, summoned, playerSide, arenaRef, shakeRef } = useMatchLoop(match, sides, names);
+  const { w, brains, pad, fx, summoned, playerSide, arenaRef, stageRef } = useMatchLoop(match, sides, names);
 
   return (
     <main className="flex min-h-dvh flex-col">
@@ -88,7 +88,8 @@ function LiveMatch({
           fx={fx.list}
           banner={announce(w, names, playerSide)}
           arenaRef={arenaRef}
-          shakeRef={shakeRef}
+          stage={stageFor(sides, match.label)}
+          stageRef={stageRef}
         />
         {playerSide >= 0 ? (
           <>

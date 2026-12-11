@@ -171,10 +171,8 @@ body {
 }
 
 /* Effects */
-@keyframes spark { 0% { transform: translate(-50%, 50%) scale(.1) rotate(0); opacity: 0 } 15% { transform: translate(-50%, 50%) scale(1.15) rotate(15deg); opacity: 1 } 60% { opacity: 1 } 100% { transform: translate(-50%, 50%) scale(1.5) rotate(30deg); opacity: 0 } }
 .hud-portrait svg { width: 40px; height: 40px; }
 @media (min-width: 640px) { .hud-portrait svg { width: 56px; height: 56px; } }
-.fx-spark { animation: spark .42s ease-out both; }
 .arena-sprite { width: calc(180px * var(--s)); height: calc(200px * var(--s)); }
 @keyframes callout { 0% { transform: translateY(10px) scale(.6); opacity: 0 } 15% { transform: translateY(0) scale(1.05); opacity: 1 } 80% { opacity: 1 } 100% { transform: translateY(-14px) scale(1); opacity: 0 } }
 .fx-callout { animation: callout 1.4s ease-out both; }
@@ -186,32 +184,11 @@ body {
 .move-btn:focus-visible { outline: 3px solid #ffe14d; outline-offset: 4px; border-radius: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .petal, .fx-spark { animation: none; display: none; }
+  .petal { animation: none; display: none; }
 }
 @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
 .anim-pop { animation: pop .18s ease-out both; }
 
-/* Match win: a spotlight on the champion and a confetti burst (vars set per piece). */
-@keyframes light-in { from { opacity: 0 } }
-.victory-light { animation: light-in .9s ease-out both; }
-.victory-beam {
-  background: linear-gradient(rgba(255, 244, 214, 0), rgba(255, 236, 170, 0.14) 55%, rgba(255, 236, 170, 0.3));
-  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
-}
-@keyframes confetti {
-  0% { transform: translate(-50%, 50%) scale(.3) rotate(0deg); opacity: 0 }
-  8% { opacity: 1 }
-  35% {
-    transform: translate(calc(-50% + var(--dx)), calc(50% + var(--dy))) scale(1) rotate(var(--r));
-    opacity: 1;
-    animation-timing-function: cubic-bezier(.45, 0, .9, .7);
-  }
-  100% { transform: translate(calc(-50% + var(--dx) * 1.35), calc(50% + var(--dy) + var(--fall))) rotate(calc(var(--r) * 4)); opacity: 0 }
-}
-.confetti { animation: confetti 1.9s cubic-bezier(.15, .75, .35, 1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .confetti { animation: none; display: none; }
-}
 
 /* Stage particles */
 @keyframes firefly-drift {

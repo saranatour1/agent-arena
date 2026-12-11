@@ -7,6 +7,7 @@ import type { Combatant } from "../components/FighterSprite";
 import { FPS, MATCH_END_FRAMES, newWorld, situation, step, type Input, type Recent, type World } from "../game/rt/engine";
 import { Brain, SKILL } from "../game/rt/brain";
 import { newPad, useKeyboard, type PadState } from "../game/rt/pad";
+import type { ArenaRenderer } from "../game/three/ArenaRenderer";
 import { createFightFx, readPad, useArenaScale, type FxState } from "./fightFx";
 
 const FRAME_MS = 1000 / FPS;
@@ -31,7 +32,7 @@ export function useMatchLoop(match: Doc<"matches">, sides: Combatant[], names: [
   const [, setTick] = useState(0);
   const [startedAt] = useState(() => performance.now());
   const arenaRef = useRef<HTMLDivElement>(null);
-  const shakeRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<ArenaRenderer>(null);
 
   useKeyboard(pad, playerSide >= 0);
   useArenaScale(arenaRef);
@@ -44,13 +45,13 @@ export function useMatchLoop(match: Doc<"matches">, sides: Combatant[], names: [
     let retryReportAt = 0;
     const retryPlanAt = [0, 0];
     const recent: [Recent[], Recent[]] = [[], []];
-    const { onEvents, announcePhase } = createFightFx({
+    const { onEvents, announcePhase, timeScale } = createFightFx({
       w,
       fx,
       sides,
       names,
       playerSide,
-      shakeRef,
+      stageRef,
       onRoundStart: () => brains.forEach((b) => b?.reset()),
       onSummon: () => setSummoned(true),
     });
@@ -89,7 +90,8 @@ export function useMatchLoop(match: Doc<"matches">, sides: Combatant[], names: [
     };
 
     const frame = (now: number) => {
-      acc += Math.min(MAX_FRAME_MS, now - last);
+      const real = Math.min(MAX_FRAME_MS, now - last);
+      acc += real * timeScale(now);
       last = now;
       while (acc >= FRAME_MS) {
         acc -= FRAME_MS;
@@ -114,6 +116,7 @@ export function useMatchLoop(match: Doc<"matches">, sides: Combatant[], names: [
         requestPlan(1);
       }
       if (w.phase === "matchEnd" && w.phaseT >= MATCH_END_FRAMES) report(now);
+      stageRef.current?.frame(real / 1000, w);
       setTick((t) => (t + 1) % 1_000_000);
       raf = requestAnimationFrame(frame);
     };
@@ -121,5 +124,5 @@ export function useMatchLoop(match: Doc<"matches">, sides: Combatant[], names: [
     return () => cancelAnimationFrame(raf);
   }, [w, brains, pad, fx, planMoves, reportMatch, match._id, playerSide, sides, names, startedAt]);
 
-  return { w, brains, pad, fx, summoned, playerSide, arenaRef, shakeRef };
+  return { w, brains, pad, fx, summoned, playerSide, arenaRef, stageRef };
 }

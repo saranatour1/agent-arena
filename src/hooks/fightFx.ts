@@ -2,14 +2,19 @@ import { useEffect, type RefObject } from "react";
 import { FIGHTERS, PLAYER } from "../../convex/game/fighters";
 import type { Combatant } from "../components/FighterSprite";
 import { isFinalRound, type GameEvent, type Input, type World } from "../game/rt/engine";
-import { HIT_HEIGHT, type Fx } from "../game/rt/fx";
+import type { Fx } from "../game/rt/fx";
+import type { ArenaRenderer } from "../game/three/ArenaRenderer";
+import { HITSTOP_SCALE, hitstopMs } from "../game/three/feel";
 import { BUFFER_MS, type PadState } from "../game/rt/pad";
 import { say, sfx } from "../game/sfx";
 
-// What every fight (vs AI, vs a person, vs the practice bot) shares: sparks,
-// sounds and announcer calls from engine events, arena scaling, pad reading.
+// What every fight (vs AI, vs a person, vs the practice bot) shares: 3D
+// effects, hitstop, sounds and announcer calls from engine events, arena
+// scaling, pad reading.
 
-export const colorOf = (c: Combatant) => (c === "player" ? PLAYER.color : FIGHTERS[c].color);
+import { colorOf } from "../game/looks";
+
+export { colorOf };
 const specialOf = (c: Combatant) => (c === "player" ? PLAYER.special : FIGHTERS[c].special);
 
 export type FxState = { list: Fx[]; nextId: number };
@@ -38,7 +43,7 @@ export function createFightFx({
   sides,
   names,
   playerSide,
-  shakeRef,
+  stageRef,
   onRoundStart,
   onSummon,
 }: {
@@ -47,17 +52,20 @@ export function createFightFx({
   sides: Combatant[];
   names: [string, string];
   playerSide: number;
-  shakeRef: RefObject<HTMLDivElement | null>;
+  stageRef: RefObject<ArenaRenderer | null>;
   onRoundStart?: () => void;
   onSummon?: () => void;
 }) {
-  const shake = () =>
-    shakeRef.current?.animate(
-      [{ transform: "translate(0,0)" }, { transform: "translate(-7px,4px)" }, { transform: "translate(6px,-4px)" }, { transform: "translate(0,0)" }],
-      { duration: 320 },
-    );
+  let hitstopUntil = 0;
+  // Simulation speed this frame: crawls during hitstop, otherwise 1.
+  const timeScale = (now: number) => (now < hitstopUntil ? HITSTOP_SCALE : 1);
 
   const onEvents = (events: GameEvent[]) => {
+    if (events.length) {
+      stageRef.current?.trigger(events, w);
+      const ms = hitstopMs(events);
+      if (ms) hitstopUntil = Math.max(hitstopUntil, performance.now() + ms);
+    }
     for (const e of events) {
       const id = ++fx.nextId;
       switch (e.type) {
@@ -65,18 +73,6 @@ export function createFightFx({
         case "block": {
           if (e.type === "block") sfx.block();
           else (e.attack === "special" ? sfx.blast : e.attack === "kick" ? sfx.kick : sfx.punch)();
-          if (e.type === "hit" && e.attack === "special") shake();
-          const atk = 1 - e.target;
-          fx.list.push({
-            id,
-            kind: "spark",
-            x: w.f[e.target].x + (atk === 0 ? -14 : 14),
-            h: HIT_HEIGHT[e.attack],
-            size: e.type === "hit" ? 60 + e.damage * 5 : 55,
-            color: e.attack === "special" ? colorOf(sides[atk]) : "#ff8a00",
-            blocked: e.type === "block",
-            until: w.frame + 26,
-          });
           if (e.type === "hit" && e.damage > 0) {
             fx.list.push({ id: id + 0.5, kind: "dmg", x: w.f[e.target].x, amount: e.damage, until: w.frame + 50 });
           }
@@ -107,7 +103,6 @@ export function createFightFx({
           break;
         case "ko":
           sfx.ko();
-          shake();
           break;
         case "roundStart":
           onRoundStart?.();
@@ -135,5 +130,5 @@ export function createFightFx({
     }
   };
 
-  return { onEvents, announcePhase };
+  return { onEvents, announcePhase, timeScale };
 }
