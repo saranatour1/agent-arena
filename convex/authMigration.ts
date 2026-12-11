@@ -1,6 +1,6 @@
 import { internalMutation, type MutationCtx } from "./_generated/server";
-import { components } from "./_generated/api";
-import { v } from "convex/values";
+import { components, internal } from "./_generated/api";
+import { ConvexError, v } from "convex/values";
 
 // One-off migration from Convex Auth 2.0 alpha to 2.x stable.
 //
@@ -75,17 +75,34 @@ export const importGithubAccounts = internalMutation({
   },
 });
 
+// Unlinks every GitHub account of `userId`, but only if that is exactly one
+// account. The component can only delete a user's links all at once, so a user
+// who also linked another GitHub account since the upgrade makes this throw,
+// which rolls the delete back. A dry run always throws after counting.
+export const unlinkOnlyAccount = internalMutation({
+  args: { userId: v.string(), dryRun: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { userId, dryRun }) => {
+    const { deleted } = await ctx.runMutation(components.authGithub.provider.deleteUser, { userId });
+    if (deleted !== 1) throw new ConvexError({ kind: "otherLinks", deleted });
+    if (dryRun) throw new ConvexError({ kind: "dryRun", deleted });
+    return null;
+  },
+});
+
 /**
  * Undo `importGithubAccounts` for the same input: unlink each account that
  * still points at the user the legacy row named. Use it before rolling the code
- * back to the alpha. It never touches the app's users or players.
+ * back to the alpha. It never touches the app's users or players, and it keeps
+ * (and reports) a user who has linked another GitHub account since.
  */
 export const revertGithubAccounts = internalMutation({
   args: { accounts: v.array(vLegacyAccount), dryRun: v.boolean() },
-  returns: v.object({ unlinked: v.number(), skipped: v.number() }),
+  returns: v.object({ unlinked: v.number(), skipped: v.number(), otherLinks: v.array(v.string()) }),
   handler: async (ctx, { accounts, dryRun }) => {
     let unlinked = 0;
     let skipped = 0;
+    const otherLinks: string[] = [];
     for (const { providerAccountId, userId } of accounts) {
       const currentUserId = await ctx.runQuery(components.authGithub.provider.getUserIdByAccount, {
         providerAccountId,
@@ -94,11 +111,16 @@ export const revertGithubAccounts = internalMutation({
         skipped++;
         continue;
       }
-      // A user holds at most one GitHub account, so this removes exactly the
-      // link that importGithubAccounts made.
-      if (!dryRun) await ctx.runMutation(components.authGithub.provider.deleteUser, { userId });
-      unlinked++;
+      try {
+        await ctx.runMutation(internal.authMigration.unlinkOnlyAccount, { userId, dryRun });
+        unlinked++;
+      } catch (error) {
+        const data = error instanceof ConvexError ? (error.data as { kind: string }) : null;
+        if (data?.kind === "dryRun") unlinked++;
+        else if (data?.kind === "otherLinks") otherLinks.push(providerAccountId);
+        else throw error;
+      }
     }
-    return { unlinked, skipped };
+    return { unlinked, skipped, otherLinks };
   },
 });

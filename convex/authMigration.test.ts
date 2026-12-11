@@ -67,10 +67,33 @@ test("leaves an account that already points elsewhere alone, and reverts cleanly
   expect(report.conflict).toEqual([{ providerAccountId: "1", userId: alice, currentUserId: fresh }]);
   expect(await linkedTo("1")).toBe(fresh);
 
+  const dry = await t.mutation(internal.authMigration.revertGithubAccounts, { accounts, dryRun: true });
+  expect(dry).toEqual({ unlinked: 1, skipped: 1, otherLinks: [] });
+  expect(await linkedTo("2")).toBe(bob);
+
   const undo = await t.mutation(internal.authMigration.revertGithubAccounts, { accounts, dryRun: false });
-  expect(undo).toEqual({ unlinked: 1, skipped: 1 });
+  expect(undo).toEqual({ unlinked: 1, skipped: 1, otherLinks: [] });
   expect(await linkedTo("2")).toBeNull();
   expect(await linkedTo("1")).toBe(fresh);
   // The app's own rows are never touched.
   expect(await t.run((ctx) => ctx.db.get("users", bob))).not.toBeNull();
+});
+
+test("revert keeps a user who linked another GitHub account since the upgrade", async () => {
+  const { t, linkedTo } = setup();
+  const alice = await t.run((ctx) => ctx.db.insert("users", { name: "alice" }));
+  const accounts = [{ providerAccountId: "1", userId: alice }];
+  await t.mutation(internal.authMigration.importGithubAccounts, { accounts, dryRun: false });
+  // Same verified email on a second GitHub account lands on the same user.
+  await t.run((ctx) =>
+    ctx.runMutation(components.authGithub.provider._internal_dangerous_createAccount, {
+      providerAccountId: "9",
+      userId: alice,
+    }),
+  );
+
+  const undo = await t.mutation(internal.authMigration.revertGithubAccounts, { accounts, dryRun: false });
+  expect(undo).toEqual({ unlinked: 0, skipped: 0, otherLinks: ["1"] });
+  expect(await linkedTo("1")).toBe(alice);
+  expect(await linkedTo("9")).toBe(alice);
 });
