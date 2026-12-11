@@ -51,6 +51,8 @@ export default defineSchema({
     workflowId: v.optional(v.string()),
     day: v.optional(v.string()), 
     engine: v.optional(v.literal("realtime")),
+    jevCalls: v.optional(v.number()),
+    jevHits: v.optional(v.number()),
   })
     .index("by_user", ["userId"])
     .index("by_shareImage", ["shareImage"]),
@@ -73,6 +75,8 @@ export default defineSchema({
     turnDeadline: v.optional(v.any()),
     perfectRounds: v.optional(v.number()),
     durationMs: v.optional(v.number()),
+    jevCalls: v.optional(v.number()),
+    jevHits: v.optional(v.number()),
   }).index("by_run", ["runId"]),
 
   fighterStats: defineTable({
