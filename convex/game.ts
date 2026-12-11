@@ -232,6 +232,7 @@ export const profile = query({
     const xp = p?.xp ?? 0;
     const level = levelFor(xp);
     const [{ streak, playedToday }, runs] = await Promise.all([
+      // eslint-disable-next-line @convex-dev/no-time-or-random-in-queries -- the client always passes `today`; Date.now() is only a fallback
       streakOf(ctx, userId, p?.timeZone, today),
       runCount(ctx, userId),
     ]);
