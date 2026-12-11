@@ -1,6 +1,6 @@
 import { RateLimiter, MINUTE, HOUR } from "@convex-dev/rate-limiter";
 import { AIBudget } from "@convex-dev/ai-budget";
-import { getAuthUserId } from "@convex-dev/auth/core";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { components } from "./_generated/api";
 import { internalMutation, query } from "./_generated/server";
 

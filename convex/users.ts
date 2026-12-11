@@ -1,8 +1,8 @@
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { components } from "./_generated/api";
 import { v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/core";
-import { vGithubProfile } from "@convex-dev/auth/providers/oauth/github";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { vGithubProfile } from "@convex-dev/auth/methods/github/server";
 
 // No duplicate accounts: sign-ins with the same *verified* email land on the
 // same user row.
@@ -23,19 +23,18 @@ export async function findOrCreateUser(
 
 export const createUserGithub = internalMutation({
   args: {
-    provider: v.object({
+    method: v.object({
       name: v.literal("github"),
-      accountId: v.string(),
       profile: vGithubProfile,
     }),
   },
   returns: v.id("users"),
-  handler: async (ctx, { provider: { profile: p } }) => {
+  handler: async (ctx, { method: { profile: p } }) => {
     const userId = await findOrCreateUser(ctx, {
-      email: p.email ?? undefined,
+      email: p.email,
       emailVerified: p.emailVerified,
       name: p.name ?? p.login,
-      image: p.avatarUrl ?? undefined,
+      image: p.avatarUrl,
     });
     // Default a brand-new account's arcade name to the GitHub login (if free);
     // never rename an existing player who just linked GitHub.

@@ -2,13 +2,13 @@ import { v } from "convex/values";
 import { z } from "zod";
 import { Agent } from "@convex-dev/agent";
 import { Output } from "ai";
-import { action, type ActionCtx } from "./_generated/server";
+import { action, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { components, internal } from "./_generated/api";
 import { ai, rateLimiter } from "./limits";
 import { FIGHTERS, type FighterId } from "./game/fighters";
 import { vIntent } from "./schema";
 import { INTENTS, planFromOdds, scriptedPlan, type Intent } from "./game/intents";
-import { getAuthUserId } from "@convex-dev/auth/core";
+import { getAuthUserId } from "@convex-dev/auth/server";
 
 // ai-budget's model is an AI SDK v7 wrapLanguageModel(), but it's typed as the
 // wide `LanguageModel` union that Agent's v7 type guard rejects.
@@ -138,7 +138,9 @@ export const planMoves = action({
     thinkMs: v.number(),
   }),
   handler: async (ctx, { matchId, side, situation }): Promise<RtPlan & { thinkMs: number }> => {
-    const userId = await getAuthUserId(ctx);
+    // getAuthUserId only reads the session with runQuery; an action's runQuery
+    // just lacks the transactionLimits option that its type asks for.
+    const userId = await getAuthUserId(ctx as unknown as Pick<QueryCtx, "auth" | "runQuery">);
     if (userId === null) throw new Error("Not signed in");
     const info: { fighterId: FighterId; opponent: string; globalCapSet: boolean } | null = await ctx.runQuery(
       internal.game.planContext,

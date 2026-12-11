@@ -38,6 +38,8 @@ export default defineConfig({
           include: ["convex/**/*.test.ts"],
           environment: "edge-runtime",
           server: { deps: { inline: ["convex-test"] } },
+          // Convex Auth checks token issuers against it; the backend always sets it.
+          env: { CONVEX_CLOUD_URL: "https://some-deployment.convex.cloud" },
         },
       },
       {

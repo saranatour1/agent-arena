@@ -2,7 +2,8 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import schema from "./schema";
-import { api } from "./_generated/api";
+import authTest from "@convex-dev/auth/test";
+import { api, components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { FPS, NO_INPUT, newWorld, step, type Input } from "../src/game/rt/engine";
 import { OPENING, decode, encode } from "../src/game/rt/lockstep";
@@ -12,14 +13,31 @@ const modules = import.meta.glob("./**/*.ts");
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+// Convex Auth 2.x reads the user through the session the token names, so tests
+// sign in for real: a session in the core, then calls as that session.
+async function signIn(t: ReturnType<typeof convexTest>, userId: Id<"users">) {
+  const tokens = await t.run((ctx) =>
+    ctx.runMutation(components.auth.public._internal_dangerous_signIn, {
+      claims: { method: "github", profile: {} },
+      componentPath: "authGithub",
+      userId,
+      accessTokenTtlSeconds: 3600,
+      refreshInactivityTimeoutSeconds: 86400,
+      sessionMaxLifetimeSeconds: 86400,
+    }),
+  );
+  return t.withIdentity(authTest.sessionIdentity(tokens));
+}
+
 const QUEUE_GAP_MS = 1_000;
 
 async function twoPlayers() {
   const t = convexTest(schema, modules);
+  authTest.registerCore(t);
   const make = async (username: string) => {
     const userId = await t.run((ctx) => ctx.db.insert("users", {}));
     await t.run((ctx) => ctx.db.insert("players", { userId, username, bestScore: 0, clears: 0 }));
-    return { userId, as: t.withIdentity({ subject: userId }) };
+    return { userId, as: await signIn(t, userId) };
   };
   return { t, a: await make("ALICE"), b: await make("BOB") };
 }
