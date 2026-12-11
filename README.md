@@ -15,6 +15,11 @@ Fights run on **Art of Battle**, this project's own combat system (`src/game/rt/
 60fps simulation with movement, punch/kick/block, a power meter and special, rounds, time-outs, draws and assists.
 It has no rendering, network or UI code, so it can be reused for other games (e.g. an RPG's battle scenes).
 
+Fights are drawn by a three.js layer (`src/game/three/`) over the painted stage backdrop: toon-shaded 3D fighters
+driven by the same pose skeletons as the 2D portraits, a camera rig that frames both fighters with trauma shake and an
+FOV punch, hitstop on heavy hits, and pooled impact, projectile, KO and victory effects. It follows the patterns of
+[threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) and loads only when a fight starts.
+
 ## How the agents fight in real time
 
 Each AI fighter never waits on its model: `ai.planMoves` returns the next 6–10 moves plus a fallback, the client asks for the next plan while 2 moves are

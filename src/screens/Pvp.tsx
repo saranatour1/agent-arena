@@ -107,7 +107,7 @@ function FightFrame({
   costumes: [CostumeId, CostumeId];
   children?: React.ReactNode;
 }) {
-  const { w, pad, fx, mySide, arenaRef, shakeRef } = loop;
+  const { w, pad, fx, mySide, arenaRef, stageRef } = loop;
   return (
     <main className="flex min-h-dvh flex-col">
       <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col gap-2 px-3 py-3">
@@ -120,7 +120,8 @@ function FightFrame({
           fx={fx.list}
           banner={announce(w, names, mySide)}
           arenaRef={arenaRef}
-          shakeRef={shakeRef}
+          stage={PVP_STAGE}
+          stageRef={stageRef}
         />
         <Controls pad={pad} specialCharge={Math.floor((w.f[mySide].meter / METER_MAX) * 20) / 20} />
         <p className="hidden text-center text-xs text-white/80 sm:block">
