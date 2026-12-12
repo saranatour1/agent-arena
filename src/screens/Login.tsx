@@ -1,18 +1,18 @@
 import { useState } from "react";
-import { useOauth, useSignInWithGithub } from "@convex-dev/auth/providers/oauth/react";
+import { useOauth, useSignInWithGithub } from "@convex-dev/auth/methods/github/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "../../convex/_generated/api";
 
 // GitHub is the only way in. New players pick an arcade name right after.
 export function Login() {
-  const { signInGithub } = useSignInWithGithub(api.auth);
+  const { signIn } = useSignInWithGithub(api.auth);
   const { flowError } = useOauth();
   const [pending, setPending] = useState(false);
 
   const start = () => {
     setPending(true);
-    signInGithub().catch(() => setPending(false));
+    signIn().catch(() => setPending(false));
   };
 
   return (
@@ -30,7 +30,7 @@ export function Login() {
         </Button>
         {flowError && (
           <p role="alert" className="text-sm text-destructive">
-            GitHub sign-in didn&rsquo;t finish ({flowError.code}). Try again.
+            GitHub sign-in didn&rsquo;t finish ({flowError.error}). Try again.
           </p>
         )}
       </CardContent>

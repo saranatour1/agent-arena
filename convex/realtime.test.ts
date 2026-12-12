@@ -3,9 +3,10 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import workflowTest from "@convex-dev/workflow/test";
 import aggregateTest from "@convex-dev/aggregate/test";
+import authTest from "@convex-dev/auth/test";
 import { start } from "@convex-dev/workflow";
 import schema from "./schema";
-import { api, internal } from "./_generated/api";
+import { api, components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { PLAN_WINDOW_MS } from "./game";
 
@@ -15,10 +16,27 @@ const modules = import.meta.glob("./**/*.ts");
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+// Convex Auth 2.x reads the user through the session the token names, so tests
+// sign in for real: a session in the core, then calls as that session.
+async function signIn(t: ReturnType<typeof convexTest>, userId: Id<"users">) {
+  const tokens = await t.run((ctx) =>
+    ctx.runMutation(components.auth.public._internal_dangerous_signIn, {
+      claims: { method: "github", profile: {} },
+      componentPath: "authGithub",
+      userId,
+      accessTokenTtlSeconds: 3600,
+      refreshInactivityTimeoutSeconds: 86400,
+      sessionMaxLifetimeSeconds: 86400,
+    }),
+  );
+  return t.withIdentity(authTest.sessionIdentity(tokens));
+}
+
 async function setupRun() {
   const t = convexTest(schema, modules);
   workflowTest.register(t);
   aggregateTest.register(t, "runsByDay");
+  authTest.registerCore(t);
   const userId = await t.run((ctx) => ctx.db.insert("users", {}));
   await t.run((ctx) =>
     ctx.db.insert("players", { userId, username: "TESTER", bestScore: 0, clears: 0, xp: 0, achievements: [] }),
@@ -37,7 +55,7 @@ async function setupRun() {
     const match = run.currentMatchId ? await t.run((ctx) => ctx.db.get("matches", run.currentMatchId!)) : null;
     return { run, match };
   };
-  return { t, as: t.withIdentity({ subject: userId }), userId, runId, settle, current };
+  return { t, as: await signIn(t, userId), userId, runId, settle, current };
 }
 
 const win = (matchId: Id<"matches">, winner: number, roundWins: number[], perfectRounds = 0) => ({
@@ -122,7 +140,7 @@ describe("real-time run (workflow waits on reported results)", () => {
     ).rejects.toThrow(); // too fast
     const stranger = await t.run((ctx) => ctx.db.insert("users", {}));
     await expect(
-      t.withIdentity({ subject: stranger }).mutation(api.game.reportMatch, win(match!._id, 0, [1, 0])),
+      (await signIn(t, stranger)).mutation(api.game.reportMatch, win(match!._id, 0, [1, 0])),
     ).rejects.toThrow();
   });
 

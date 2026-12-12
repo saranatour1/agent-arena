@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/core";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { cancel, sendEvent, start, type WorkflowId } from "@convex-dev/workflow";
 import {
   internalMutation,
@@ -29,7 +29,7 @@ import {
 export const POINTS_PER_WIN = 1000;
 export const POINTS_PER_PERFECT = 250;
 
-async function requireUser(ctx: { auth: MutationCtx["auth"] }) {
+async function requireUser(ctx: Pick<MutationCtx, "auth" | "runQuery">) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError("Not signed in");
   return userId;

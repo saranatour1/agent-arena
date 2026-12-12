@@ -14,7 +14,11 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ConvexAuthProvider
       client={convex}
-      api={api.auth}
+      api={{
+        refreshSession: api.auth.refreshSession,
+        signOut: api.auth.signOut,
+        isAuthenticated: api.auth.isAuthenticated,
+      }}
     >
       <App />
     </ConvexAuthProvider>

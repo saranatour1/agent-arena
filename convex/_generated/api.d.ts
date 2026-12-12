@@ -11,6 +11,7 @@
 import type * as aggregates from "../aggregates.js";
 import type * as ai from "../ai.js";
 import type * as auth from "../auth.js";
+import type * as authMigration from "../authMigration.js";
 import type * as game from "../game.js";
 import type * as game_fighters from "../game/fighters.js";
 import type * as game_intents from "../game/intents.js";
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   aggregates: typeof aggregates;
   ai: typeof ai;
   auth: typeof auth;
+  authMigration: typeof authMigration;
   game: typeof game;
   "game/fighters": typeof game_fighters;
   "game/intents": typeof game_intents;
@@ -73,10 +75,10 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
-  auth: import("@convex-dev/auth/core/_generated/component.js").ComponentApi<"auth">;
-  authPasswordProvider: import("@convex-dev/auth/providers/password/_generated/component.js").ComponentApi<"authPasswordProvider">;
-  authUsername: import("@convex-dev/auth/username/_generated/component.js").ComponentApi<"authUsername">;
-  oauthGithub: import("@convex-dev/auth/providers/oauth/_generated/component.js").ComponentApi<"oauthGithub">;
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authPasswordProvider: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPasswordProvider">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+  authGithub: import("@convex-dev/auth/components/github/_generated/component.js").ComponentApi<"authGithub">;
   agent: import("@convex-dev/agent/_generated/component.js").ComponentApi<"agent">;
   workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
   aiBudget: import("@convex-dev/ai-budget/_generated/component.js").ComponentApi<"aiBudget">;

@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/core";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { env, httpAction, internalQuery, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { FIGHTERS } from "./game/fighters";
